@@ -12,15 +12,6 @@ static int linea_vacia(const char *s)
     return strspn(s, " \t\r\n") == strlen(s);
 }
 
-/* Quita espacios y saltos de linea al final de la cadena. */
-static void recortar_final(char *s)
-{
-    size_t n = strlen(s);
-    while (n > 0 && (s[n - 1] == ' ' || s[n - 1] == '\t' ||
-                     s[n - 1] == '\r' || s[n - 1] == '\n'))
-        s[--n] = '\0';
-}
-
 /* Exige exactamente tres campos numericos separados por comas. */
 static int parsear_fila(const char *linea, double *h, double *g, double *t)
 {
@@ -73,9 +64,7 @@ int cargar_datos(const char *ruta, DatosClima *datos)
             continue;
 
         if (!encabezado_visto) {
-            strcpy(sin_salto, linea);
-            recortar_final(sin_salto);
-            if (strcmp(sin_salto, ENCABEZADO) != 0) {
+            if (strcmp(sin_salto, ENCABEZADO) != 0 || !linea_vacia(linea + strlen(ENCABEZADO))) {
                 printf("Error (linea %d): el encabezado debe ser exactamente '%s'.\n",
                        num_linea, ENCABEZADO);
                 return fallar(f, datos);
