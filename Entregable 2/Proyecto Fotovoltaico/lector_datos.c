@@ -8,13 +8,8 @@
 
 /* Devuelve 1 si la linea solo contiene espacios en blanco. */
 static int linea_vacia(const char *s)
-{
-    while (*s) {
-        if (*s != ' ' && *s != '\t' && *s != '\r' && *s != '\n')
-            return 0;
-        s++;
-    }
-    return 1;
+{ 
+    return strspn(s, " \t\r\n") == strlen(s);
 }
 
 /* Quita espacios y saltos de linea al final de la cadena. */
@@ -26,42 +21,24 @@ static void recortar_final(char *s)
         s[--n] = '\0';
 }
 
-/* Convierte un campo a real finito; el campo debe contener solo ese numero. */
-static int parsear_real(const char *s, double *v)
-{
-    char *fin;
-
-    while (*s == ' ' || *s == '\t')
-        s++;
-    *v = strtod(s, &fin);
-    if (fin == s || !isfinite(*v))
-        return 0;
-    while (*fin == ' ' || *fin == '\t' || *fin == '\r' || *fin == '\n')
-        fin++;
-    return *fin == '\0';
-}
-
 /* Exige exactamente tres campos numericos separados por comas. */
 static int parsear_fila(const char *linea, double *h, double *g, double *t)
 {
-    char copia[256];
-    char *c1, *c2;
+    double a, b, c;
+    int n = 0;
+    int campos = sscanf(linea, " %lf , %lf , %lf %n", &a, &b, &c, &n);
 
-    strncpy(copia, linea, sizeof(copia) - 1);
-    copia[sizeof(copia) - 1] = '\0';
+    if (campos != 3)
+        return 0;                       /* faltan campos o hay texto inválido */
+    if (linea[n] != '\0' && linea[n] != '\n' && linea[n] != '\r')
+        return 0;                       /* sobra texto después de la tercera columna */
+    if (!isfinite(a) || !isfinite(b) || !isfinite(c))
+        return 0;                       /* rechaza nan e inf */
 
-    c1 = strchr(copia, ',');
-    if (c1 == NULL)
-        return 0;
-    c2 = strchr(c1 + 1, ',');
-    if (c2 == NULL)
-        return 0;
-    if (strchr(c2 + 1, ',') != NULL)
-        return 0;
-
-    *c1 = '\0';
-    *c2 = '\0';
-    return parsear_real(copia, h) && parsear_real(c1 + 1, g) && parsear_real(c2 + 1, t);
+    *h = a;
+    *g = b;
+    *t = c;
+    return 1;
 }
 
 static int fallar(FILE *f, DatosClima *datos)
