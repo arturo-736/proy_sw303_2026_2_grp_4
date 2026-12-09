@@ -6,7 +6,7 @@
 
 void inicializar_config(ConfigPanel *cfg)
 {
-    memset(cfg, 0, sizeof(*cfg));
+   *cfg = (ConfigPanel){0};
 }
 
 void invalidar_resultados(ConfigPanel *cfg)
