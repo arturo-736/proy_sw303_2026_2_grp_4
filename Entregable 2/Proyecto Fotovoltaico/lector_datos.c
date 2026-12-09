@@ -43,7 +43,6 @@ int cargar_datos(const char *ruta, DatosClima *datos)
 {
     FILE *f;
     char linea[256];
-    char sin_salto[256];
     int num_linea = 0;
     int encabezado_visto = 0;
     int n = 0;
@@ -59,12 +58,17 @@ int cargar_datos(const char *ruta, DatosClima *datos)
 
     while (fgets(linea, sizeof(linea), f) != NULL) {
         num_linea++;
+        
+        if (strlen(linea) > 0 && linea[strlen(linea) - 1] != '\n' && !feof(f)) {
+            printf("Error (linea %d): la linea excede 255 caracteres.\n", num_linea);
+            return fallar(f, datos);
+        }
 
         if (linea_vacia(linea))
             continue;
 
         if (!encabezado_visto) {
-            if (strcmp(sin_salto, ENCABEZADO) != 0 || !linea_vacia(linea + strlen(ENCABEZADO))) {
+            if (strncmp(linea, ENCABEZADO, strlen(ENCABEZADO)) != 0 || !linea_vacia(linea + strlen(ENCABEZADO))) {
                 printf("Error (linea %d): el encabezado debe ser exactamente '%s'.\n",
                        num_linea, ENCABEZADO);
                 return fallar(f, datos);
